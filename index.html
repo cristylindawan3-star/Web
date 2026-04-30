@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BrewCo — Coffee Shop App</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<style>
+  :root {
+    --cBg: #0D0A0B;
+    --cSurf: #1A1215;
+    --cSurf2: #241820;
+    --cAccent: #C8522A;
+    --cAccentL: #E8724A;
+    --cGold: #D4A853;
+    --cText: #F2EDE8;
+    --cMuted: #9C8E88;
+    --cBorder: #2E2228;
+    --cCard: #1E161A;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--cBg); color: var(--cText); font-family: 'DM Sans', sans-serif; overflow: hidden; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+ 
+  /* ── Phone Shell ── */
+  .phone-shell { width: 390px; height: 844px; background: var(--cBg); border-radius: 44px; overflow: hidden; position: relative; box-shadow: 0 40px 100px rgba(0,0,0,.8), inset 0 0 0 1px #3a2a30; }
+  .phone-notch { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 126px; height: 34px; background: #000; border-radius: 0 0 20px 20px; z-index: 999; }
+  .screen { position: absolute; inset: 0; display: flex; flex-direction: column; transition: transform .35s cubic-bezier(.4,0,.2,1), opacity .35s; will-change: transform; }
+  .screen.active { transform: translateX(0); opacity: 1; }
+  .screen.slide-left { transform: translateX(-100%); opacity: 0; }
+  .screen.slide-right { transform: translateX(100%); opacity: 0; }
+ 
+  /* ── Status Bar ── */
+  .status-bar { height: 50px; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 28px 8px; flex-shrink: 0; }
+  .status-time { font-size: 15px; font-weight: 600; }
+  .status-icons { display: flex; gap: 6px; align-items: center; }
+ 
+  /* ── Bottom Nav ── */
+  .bottom-nav { position: absolute; bottom: 0; left: 0; right: 0; height: 80px; background: var(--cSurf); border-top: 1px solid var(--cBorder); display: flex; align-items: flex-start; justify-content: space-around; padding-top: 10px; z-index: 200; }
+  .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: none; cursor: pointer; padding: 4px 16px; }
+  .nav-item i { font-size: 22px; color: var(--cMuted); transition: color .2s; }
+  .nav-item span { font-size: 10px; color: var(--cMuted); transition: color .2s; }
+  .nav-item.active i, .nav-item.active span { color: var(--cAccent); }
+ 
+  /* ── Scroll Area ── */
+  .scroll-area { flex: 1; overflow-y: auto; overflow-x: hidden; padding-bottom: 90px; }
+  .scroll-area::-webkit-scrollbar { display: none; }
+ 
+  /* ── Top Bar ── */
+  .top-bar { display: flex; align-items: center; justify-content: space-between; padding: 8px 20px 12px; }
+  .back-btn { width: 36px; height: 36px; border-radius: 50%; background: var(--cSurf2); border: 1px solid var(--cBorder); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .top-bar-title { font-family: 'Playfair Display', serif; font-size: 18px; }
+ 
+  /* ── Cards ── */
+  .coffee-card { background: var(--cCard); border-radius: 16px; overflow: hidden; cursor: pointer; transition: transform .15s; border: 1px solid var(--cBorder); }
+  .coffee-card:active { transform: scale(.97); }
+  .coffee-card img { width: 100%; height: 150px; object-fit: cover; }
+  .card-name { font-size: 14px; font-weight: 600; }
+  .card-sub { font-size: 11px; color: var(--cMuted); margin-top: 2px; }
+  .card-price { font-size: 15px; font-weight: 700; color: var(--cGold); }
+  .rating-small { font-size: 11px; color: var(--cGold); }
+ 
+  /* ── Add Button ── */
+  .add-btn { width: 30px; height: 30px; border-radius: 8px; background: var(--cAccent); border: none; color: #fff; font-size: 20px; line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform .1s; }
+  .add-btn:active { transform: scale(.9); }
+ 
+  /* ── Chips ── */
+  .chip { display: inline-flex; align-items: center; padding: 7px 16px; border-radius: 99px; font-size: 12px; font-weight: 500; cursor: pointer; transition: all .2s; white-space: nowrap; border: 1px solid transparent; }
+  .chip.active { background: var(--cAccent); color: #fff; }
+  .chip.inactive { background: var(--cSurf2); color: var(--cMuted); border-color: var(--cBorder); }
+ 
+  /* ── Banner ── */
+  .promo-banner { margin: 12px 16px; border-radius: 16px; overflow: hidden; position: relative; height: 165px; }
+  .promo-banner img { width: 100%; height: 100%; object-fit: cover; }
+  .promo-overlay { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(13,10,11,.9) 45%, transparent); padding: 22px 20px; display: flex; flex-direction: column; justify-content: center; }
+  .promo-badge { display: inline-block; background: var(--cAccent); color: #fff; padding: 5px 12px; border-radius: 99px; font-size: 11px; font-weight: 600; margin-top: 10px; }
+ 
+  /* ── Detail ── */
+  .size-btn { padding: 8px 22px; border-radius: 99px; border: 1.5px solid var(--cBorder); background: none; color: var(--cMuted); font-size: 13px; cursor: pointer; transition: all .2s; font-family: 'DM Sans', sans-serif; }
+  .size-btn.active { border-color: var(--cAccent); background: rgba(200,82,42,.15); color: var(--cAccent); }
+  .extra-btn { padding: 6px 14px; border-radius: 99px; border: 1px solid var(--cBorder); background: none; color: var(--cMuted); font-size: 12px; cursor: pointer; transition: all .2s; font-family: 'DM Sans', sans-serif; }
+  .extra-btn.active { border-color: var(--cAccent); background: rgba(200,82,42,.12); color: var(--cAccent); }
+  .qty-btn { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--cBorder); background: var(--cSurf2); color: var(--cText); font-size: 20px; display: flex; align-items: center; justify-content: center; cursor: pointer; line-height: 1; }
+  .cta-btn { width: 100%; padding: 16px; border-radius: 14px; background: var(--cAccent); border: none; color: #fff; font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 600; cursor: pointer; transition: all .2s; }
+  .cta-btn:hover { background: var(--cAccentL); }
+  .cta-btn:active { transform: scale(.98); }
+ 
+  /* ── Cart ── */
+  .cart-item { display: flex; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--cBorder); }
+  .cart-thumb { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
+ 
+  /* ── Profile ── */
+  .profile-avatar { width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 3px solid var(--cAccent); }
+  .menu-row { display: flex; align-items: center; justify-content: space-between; padding: 15px 16px; border-bottom: 1px solid var(--cBorder); cursor: pointer; }
+  .menu-icon-box { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+ 
+  /* ── Order Progress ── */
+  .step-dot { width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; margin-top: 3px; }
+  .step-line { width: 2px; height: 28px; background: var(--cBorder); margin-left: 7px; }
+ 
+  /* ── Fav Card ── */
+  .fav-card { display: flex; gap: 12px; padding: 12px; background: var(--cCard); border-radius: 14px; border: 1px solid var(--cBorder); margin: 0 16px 12px; cursor: pointer; }
+  .fav-thumb { width: 72px; height: 72px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
+ 
+  /* ── Toast ── */
+  .toast-msg { position: absolute; top: 60px; left: 50%; transform: translateX(-50%) translateY(-80px); background: var(--cAccent); color: #fff; padding: 10px 22px; border-radius: 99px; font-size: 13px; font-weight: 500; transition: transform .3s; z-index: 500; white-space: nowrap; pointer-events: none; }
+  .toast-msg.show { transform: translateX(-50%) translateY(0); }
+ 
+  /* ── Horiz Scroll ── */
+  .hscroll { display: flex; gap: 12px; padding: 0 16px; overflow-x: auto; }
+  .hscroll::-webkit-scrollbar { display: none; }
+ 
+  /* ── Section Header ── */
+  .section-hd { display: flex; justify-content: space-between; align-items: center; padding: 0 16px; margin: 20px 0 12px; }
+  .section-hd h6 { font-family: 'Playfair Display', serif; font-size: 18px; margin: 0; }
+  .see-all { font-size: 12px; color: var(--cAccent); cursor: pointer; background: none; border: none; }
+ 
+  /* ── Cart Badge ── */
+  .cart-badge { position: absolute; top: -4px; right: -4px; width: 16px; height: 16px; border-radius: 50%; background: var(--cAccent); font-size: 9px; font-weight: 700; color: #fff; display: flex; align-items: center; justify-content: center; }
+ 
+  /* ── BG desktop wrapper ── */
+  body::before { content: ''; position: fixed; inset: 0; background: radial-gradient(ellipse at 30% 20%, #2a1210 0%, #0a0608 60%); z-index: -1; }
+</style>
+</head>
+<body>
+ 
+<div class="phone-shell" id="app">
+  <div class="phone-notch"></div>
+  <div class="toast-msg" id="toast">Added to cart!</div>
+ 
+  <!-- ══════════════════════════════════
+       HOME SCREEN
+  ══════════════════════════════════ -->
+  <div class="screen active" id="screen-home">
+    <div class="status-bar">
+      <span class="status-time">9:41</span>
+      <div class="status-icons">
+        <i class="bi bi-wifi" style="font-size:14px;"></i>
+        <i class="bi bi-battery-half" style="font-size:14px;"></i>
+      </div>
+    </div>
+    <div class="scroll-area">
+      <!-- Greeting Row -->
+      <div class="d-flex justify-content-between align-items-start px-3 pb-3">
+        <div>
+          <p class="mb-0" style="font-size:12px;color:var(--cMuted);">Good morning ☀️</p>
+          <h4 class="mb-0" style="font-family:'Playfair Display',serif;">Hey, Alex!</h4>
+        </div>
+        <div style="position:relative;cursor:pointer;" onclick="goTo('cart')">
+          <div style="width:42px;height:42px;background:var(--cSurf2);border-radius:12px;border:1px solid var(--cBorder);display:flex;align-items:center;justify-content:center;">
+            <i class="bi bi-bag" style="font-size:18px;"></i>
+          </div>
+          <div class="cart-badge" id="badge-home">2</div>
+        </div>
+      </div>
+ 
+      <!-- Search -->
+      <div class="mx-3 mb-3 d-flex align-items-center gap-2 px-3" style="background:var(--cSurf2);border-radius:12px;border:1px solid var(--cBorder);height:44px;">
+        <i class="bi bi-search" style="color:var(--cMuted);font-size:14px;"></i>
+        <span style="font-size:13px;color:var(--cMuted);">Search your favorite coffee...</span>
+      </div>
+ 
+      <!-- Category Chips -->
+      <div class="hscroll pb-1 gap-2">
+        <div class="chip active" onclick="filterCat(this)">All</div>
+        <div class="chip inactive" onclick="filterCat(this)">☕ Hot</div>
+        <div class="chip inactive" onclick="filterCat(this)">🧊 Cold</div>
+        <div class="chip inactive" onclick="filterCat(this)">⚡ Espresso</div>
+        <div class="chip inactive" onclick="filterCat(this)">🥐 Pastry</div>
+      </div>
+ 
+      <!-- Promo Banner -->
+      <div class="promo-banner">
+        <img src="https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=600&q=80" alt="promo">
+        <div class="promo-overlay">
+          <h5 class="mb-0" style="font-family:'Playfair Display',serif;font-size:21px;line-height:1.25;">Crafted with<br>Passion & Soul</h5>
+          <p class="mb-0 mt-1" style="font-size:11px;color:var(--cMuted);">Ethically sourced, artisan roasted</p>
+          <span class="promo-badge">20% OFF Today</span>
+        </div>
+      </div>
+ 
+      <!-- Popular -->
+      <div class="section-hd">
+        <h6>Popular Now</h6>
+        <button class="see-all" onclick="goTo('menu')">See all →</button>
+      </div>
+      <div class="px-3" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;" id="home-grid"></div>
+ 
+      <!-- Special Offer -->
+      <div class="mx-3 mt-3 p-3 d-flex align-items-center gap-3" style="background:linear-gradient(135deg,#2A1A0E,#3D2110);border-radius:16px;border:1px solid rgba(200,82,42,.3);">
+        <img src="https://images.unsplash.com/photo-1461023058943-07fcbe16d735?w=100&q=80" style="width:56px;height:56px;border-radius:10px;object-fit:cover;" alt="offer">
+        <div class="flex-grow-1">
+          <span style="font-size:10px;background:rgba(212,168,83,.15);border:1px solid rgba(212,168,83,.3);color:var(--cGold);padding:2px 8px;border-radius:6px;font-weight:500;">LIMITED</span>
+          <p class="mb-0 mt-1" style="font-size:13px;font-weight:600;">Caramel Macchiato Bundle</p>
+          <p class="mb-0" style="font-size:11px;color:var(--cMuted);">2 drinks + free pastry</p>
+        </div>
+        <div class="text-end">
+          <p class="mb-0" style="font-size:13px;color:var(--cGold);font-weight:700;">₱299</p>
+          <p class="mb-0" style="font-size:10px;color:var(--cMuted);text-decoration:line-through;">₱420</p>
+        </div>
+      </div>
+ 
+      <!-- Top Rated -->
+      <div class="section-hd">
+        <h6>Top Rated</h6>
+        <button class="see-all" onclick="goTo('menu')">See all →</button>
+      </div>
+      <div class="hscroll pb-2" id="home-top-rated"></div>
+    </div>
+ 
+    <!-- Bottom Nav -->
+    <div class="bottom-nav">
+      <button class="nav-item active" onclick="goTo('home')"><i class="bi bi-house-fill"></i><span>Home</span></button>
+      <button class="nav-item" onclick="goTo('menu')"><i class="bi bi-grid"></i><span>Menu</span></button>
+      <button class="nav-item" onclick="goTo('cart')" style="position:relative;"><i class="bi bi-bag"></i><div class="cart-badge" id="badge-home2" style="top:-2px;right:10px;">2</div><span>Cart</span></button>
+      <button class="nav-item" onclick="goTo('orders')"><i class="bi bi-receipt"></i><span>Orders</span></button>
+      <button class="nav-item" onclick="goTo('profile')"><i class="bi bi-person"></i><span>Profile</span></button>
+    </div>
+  </div>
+ 
+  <!-- ══════════════════════════════════
+       MENU SCREEN
+  ══════════════════════════════════ -->
+  <div class="screen slide-right" id="screen-menu">
+    <div class="status-bar"><span class="status-time">9:41</span><div class="status-icons"><i class="bi bi-wifi" style="font-size:14px;"></i><i class="bi bi-battery-half" style="font-size:14px;"></i></div></div>
+    <div class="top-bar">
+      <button class="back-btn" onclick="goBack()"><i class="bi bi-chevron-left"></i></button>
+      <span class="top-bar-title">Our Menu</span>
+      <div style="width:36px;"></div>
+    </div>
+    <div class="px-3 pb-2 d-flex gap-2 flex-wrap">
+      <div class="chip active" onclick="filterMenuCat(this,'All')">All</div>
+      <div class="chip inactive" onclick="filterMenuCat(this,'Hot')">Hot</div>
+      <div class="chip inactive" onclick="filterMenuCat(this,'Cold')">Cold</div>
+      <div class="chip inactive" onclick="filterMenuCat(this,'Espresso')">Espresso</div>
+    </div>
+    <div class="scroll-area">
+      <div class="px-3" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;" id="menu-grid"></div>
+    </div>
+    <div class="bottom-nav">
+      <button class="nav-item" onclick="goTo('home')"><i class="bi bi-house"></i><span>Home</span></button>
+      <button class="nav-item active" onclick="goTo('menu')"><i class="bi bi-grid-fill"></i><span>Menu</span></button>
+      <button class="nav-item" onclick="goTo('cart')" style="position:relative;"><i class="bi bi-bag"></i><div class="cart-badge" id="badge-menu" style="top:-2px;right:10px;">2</div><span>Cart</span></button>
+      <button class="nav-item" onclick="goTo('orders')"><i class="bi bi-receipt"></i><span>Orders</span></button>
+      <button class="nav-item" onclick="goTo('profile')"><i class="bi bi-person"></i><span>Profile</span></button>
+    </div>
+  </div>
+ 
+  <!-- ══════════════════════════════════
+       DETAIL SCREEN
+  ══════════════════════════════════ -->
+  <div class="screen slide-right" id="screen-detail">
+    <div style="position:relative;flex-shrink:0;">
+      <img id="detail-img" src="" alt="" style="width:100%;height:270px;object-fit:cover;">
+      <button class="back-btn" onclick="goBack()" style="position:absolute;top:54px;left:16px;background:rgba(0,0,0,.6);border:none;backdrop-filter:blur(8px);"><i class="bi bi-chevron-left" style="color:#fff;"></i></button>
+      <button id="fav-btn" onclick="toggleFav()" style="position:absolute;top:54px;right:16px;width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,.6);border:none;backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;cursor:pointer;">
+        <i class="bi bi-heart" id="fav-icon" style="font-size:17px;color:#fff;"></i>
+      </button>
+    </div>
+    <div class="scroll-area" style="padding-top:0;">
+      <div class="p-3">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <h4 id="detail-name" style="font-family:'Playfair Display',serif;margin:0;"></h4>
+            <div style="font-size:12px;color:var(--cGold);margin-top:4px;" id="detail-rating">★★★★★ 4.9 (234)</div>
+          </div>
+          <div id="detail-price" style="font-size:24px;font-weight:700;color:var(--cGold);"></div>
+        </div>
+        <p id="detail-desc" style="font-size:13px;color:var(--cMuted);line-height:1.75;margin-top:12px;"></p>
+ 
+        <!-- Size -->
+        <p style="font-size:13px;font-weight:600;margin:16px 0 10px;">Choose Size</p>
+        <div class="d-flex gap-2" id="size-group">
+          <button class="size-btn active" onclick="selectSize(this,'S')">S</button>
+          <button class="size-btn" onclick="selectSize(this,'M')">M</button>
+          <button class="size-btn" onclick="selectSize(this,'L')">L</button>
+        </div>
+ 
+        <!-- Extras -->
+        <p style="font-size:13px;font-weight:600;margin:16px 0 10px;">Extras</p>
+        <div class="d-flex gap-2 flex-wrap">
+          <button class="extra-btn" onclick="this.classList.toggle('active')">+ Extra Shot</button>
+          <button class="extra-btn" onclick="this.classList.toggle('active')">Oat Milk</button>
+          <button class="extra-btn" onclick="this.classList.toggle('active')">Less Sugar</button>
+          <button class="extra-btn" onclick="this.classList.toggle('active')">Vanilla</button>
+        </div>
+ 
+        <!-- Qty -->
+        <div class="d-flex justify-content-between align-items-center mt-4">
+          <p style="font-size:13px;font-weight:600;margin:0;">Quantity</p>
+          <div class="d-flex align-items-center gap-3">
+            <button class="qty-btn" onclick="changeQty(-1)">−</button>
+            <span id="qty-display" style="font-size:18px;font-weight:600;">1</span>
+            <button class="qty-btn" onclick="changeQty(1)">+</button>
+          </div>
+        </div>
+      </div>
+      <div class="px-3 pb-5">
+        <button class="cta-btn" onclick="addToCart()">Add to Cart · <span id="cta-price">₱180</span></button>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- ══════════════════════════════════
+       CART SCREEN
+  ══════════════════════════════════ -->
+  <div class="screen slide-right" id="screen-cart">
+    <div class="status-bar"><span class="status-time">9:41</span><div class="status-icons"><i class="bi bi-wifi" style="font-size:14px;"></i></div></div>
+    <div class="top-bar">
+      <button class="back-btn" onclick="goBack()"><i class="bi bi-chevron-left"></i></button>
+      <span class="top-bar-title">My Cart</span>
+      <div style="width:36px;"></div>
+    </div>
+    <div class="scroll-area" id="cart-list"></div>
+    <!-- Summary -->
+    <div style="position:absolute;bottom:0;left:0;right:0;background:var(--cSurf);border-top:1px solid var(--cBorder);padding:16px 20px 24px;">
+      <div class="d-flex justify-content-between mb-1" style="font-size:13px;color:var(--cMuted);"><span>Subtotal</span><span id="cart-sub">₱0</span></div>
+      <div class="d-flex justify-content-between mb-2" style="font-size:13px;color:var(--cMuted);"><span>Delivery</span><span style="color:var(--cAccent);">FREE</span></div>
+      <div class="d-flex justify-content-between mb-3" style="font-weight:600;"><span>Total</span><span id="cart-total" style="color:var(--cGold);">₱0</span></div>
+      <button class="cta-btn" onclick="goTo('orders')">Place Order →</button>
+    </div>
+  </div>
+ 
+  <!-- ══════════════════════════════════
+       ORDERS SCREEN
+  ══════════════════════════════════ -->
+  <div class="screen slide-right" id="screen-orders">
+    <div class="status-bar"><span class="status-time">9:41</span><div class="status-icons"><i class="bi bi-wifi" style="font-size:14px;"></i></div></div>
+    <div class="top-bar">
+      <button class="back-btn" onclick="goBack()"><i class="bi bi-chevron-left"></i></button>
+      <span class="top-bar-title">Live Order</span>
+      <div style="width:36px;"></div>
+    </div>
+    <div class="scroll-area">
+      <!-- Active Order Card -->
+      <div class="mx-3 mb-3 p-3" style="background:var(--cCard);border-radius:16px;border:1px solid var(--cBorder);">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span style="font-size:12px;color:var(--cMuted);">Order #CB-0042</span>
+          <span style="font-size:11px;background:rgba(212,168,83,.15);border:1px solid rgba(212,168,83,.3);color:var(--cGold);padding:3px 10px;border-radius:6px;font-weight:500;">In Progress</span>
+        </div>
+        <div class="d-flex gap-2 mb-3">
+          <img src="https://images.unsplash.com/photo-1534778101976-62847782c213?w=100&q=80" style="width:50px;height:50px;border-radius:8px;object-fit:cover;" alt="">
+          <img src="https://images.unsplash.com/photo-1461023058943-07fcbe16d735?w=100&q=80" style="width:50px;height:50px;border-radius:8px;object-fit:cover;" alt="">
+        </div>
+        <div class="d-flex justify-content-between" style="font-size:13px;">
+          <span style="color:var(--cMuted);">Est. ready</span>
+          <span style="color:var(--cAccent);font-weight:500;">~8 minutes</span>
+        </div>
+      </div>
+      <!-- Steps -->
+      <div class="px-3">
+        <div class="d-flex gap-3 mb-1"><div class="step-dot" style="background:var(--cAccent);"></div><div><p style="font-size:13px;font-weight:500;margin:0;">Order Received</p><p style="font-size:11px;color:var(--cMuted);margin:0;">Your order has been confirmed</p></div></div>
+        <div class="step-line"></div>
+        <div class="d-flex gap-3 mb-1"><div class="step-dot" style="background:var(--cAccent);"></div><div><p style="font-size:13px;font-weight:500;margin:0;">Brewing</p><p style="font-size:11px;color:var(--cMuted);margin:0;">Your coffee is being prepared</p></div></div>
+        <div class="step-line"></div>
+        <div class="d-flex gap-3 mb-1"><div class="step-dot" style="border:2px solid var(--cMuted);background:transparent;"></div><div><p style="font-size:13px;font-weight:500;margin:0;color:var(--cMuted);">Quality Check</p><p style="font-size:11px;color:var(--cMuted);margin:0;">Final quality inspection</p></div></div>
+        <div class="step-line"></div>
+        <div class="d-flex gap-3"><div class="step-dot" style="border:2px solid var(--cMuted);background:transparent;"></div><div><p style="font-size:13px;font-weight:500;margin:0;color:var(--cMuted);">Ready for Pickup</p><p style="font-size:11px;color:var(--cMuted);margin:0;">Come collect your order</p></div></div>
+      </div>
+      <!-- Past Orders -->
+      <div class="section-hd mt-4"><h6>Past Orders</h6></div>
+      <div class="mx-3 p-3" style="background:var(--cCard);border-radius:14px;border:1px solid var(--cBorder);">
+        <div class="d-flex justify-content-between align-items-center">
+          <span style="font-size:13px;font-weight:500;">Flat White + Croissant</span>
+          <span style="font-size:13px;color:var(--cGold);font-weight:600;">₱295</span>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mt-1">
+          <span style="font-size:11px;color:var(--cMuted);">Apr 18 · 2 items</span>
+          <span style="font-size:11px;background:rgba(100,200,100,.1);color:#6DC86D;padding:3px 8px;border-radius:6px;">Completed</span>
+        </div>
+        <button class="cta-btn mt-2" style="background:var(--cSurf2);font-size:13px;padding:10px;" onclick="quickAdd(1)">Reorder →</button>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <button class="nav-item" onclick="goTo('home')"><i class="bi bi-house"></i><span>Home</span></button>
+      <button class="nav-item" onclick="goTo('menu')"><i class="bi bi-grid"></i><span>Menu</span></button>
+      <button class="nav-item" onclick="goTo('cart')" style="position:relative;"><i class="bi bi-bag"></i><div class="cart-badge" id="badge-orders" style="top:-2px;right:10px;">2</div><span>Cart</span></button>
+      <button class="nav-item active" onclick="goTo('orders')"><i class="bi bi-receipt-cutoff-fill"></i><span>Orders</span></button>
+      <button class="nav-item" onclick="goTo('profile')"><i class="bi bi-person"></i><span>Profile</span></button>
+    </div>
+  </div>
+ 
+  <!-- ══════════════════════════════════
+       PROFILE SCREEN
+  ══════════════════════════════════ -->
+  <div class="screen slide-right" id="screen-profile">
+    <div class="status-bar"><span class="status-time">9:41</span><div class="status-icons"><i class="bi bi-wifi" style="font-size:14px;"></i></div></div>
+    <div class="top-bar">
+      <div style="width:36px;"></div>
+      <span class="top-bar-title">My Profile</span>
+      <div style="width:36px;"><i class="bi bi-gear" style="color:var(--cMuted);font-size:18px;cursor:pointer;"></i></div>
+    </div>
+    <div class="scroll-area">
+      <div class="text-center px-3 pb-3">
+        <img src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&q=80" class="profile-avatar" alt="avatar">
+        <h5 style="font-family:'Playfair Display',serif;margin-top:12px;margin-bottom:2px;">Alex Rivera</h5>
+        <p style="font-size:13px;color:var(--cMuted);">alex.rivera@email.com</p>
+        <!-- Loyalty Card -->
+        <div class="p-3 d-flex align-items-center gap-3 text-start" style="background:var(--cCard);border-radius:14px;border:1px solid var(--cBorder);margin-top:12px;">
+          <div style="font-size:30px;">☕</div>
+          <div class="flex-grow-1">
+            <p style="font-size:12px;color:var(--cMuted);margin:0;">Loyalty Points</p>
+            <p style="font-size:20px;font-weight:700;color:var(--cGold);margin:0;">2,340 pts</p>
+            <div style="height:4px;background:var(--cBorder);border-radius:99px;margin-top:6px;"><div style="width:65%;height:100%;background:var(--cGold);border-radius:99px;"></div></div>
+            <p style="font-size:10px;color:var(--cMuted);margin-top:3px;">845 pts to Gold level</p>
+          </div>
+        </div>
+      </div>
+      <!-- Stats -->
+      <div class="px-3 pb-3" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
+        <div class="text-center p-3" style="background:var(--cCard);border-radius:12px;border:1px solid var(--cBorder);"><p style="font-size:22px;font-weight:700;color:var(--cAccent);margin:0;">47</p><p style="font-size:10px;color:var(--cMuted);margin:0;">Orders</p></div>
+        <div class="text-center p-3" style="background:var(--cCard);border-radius:12px;border:1px solid var(--cBorder);"><p style="font-size:22px;font-weight:700;color:var(--cAccent);margin:0;">12</p><p style="font-size:10px;color:var(--cMuted);margin:0;">Favorites</p></div>
+        <div class="text-center p-3" style="background:var(--cCard);border-radius:12px;border:1px solid var(--cBorder);"><p style="font-size:22px;font-weight:700;color:var(--cAccent);margin:0;">4.9</p><p style="font-size:10px;color:var(--cMuted);margin:0;">Rating</p></div>
+      </div>
+      <!-- Menu Rows -->
+      <div class="mx-3 mb-5" style="background:var(--cCard);border-radius:14px;border:1px solid var(--cBorder);overflow:hidden;">
+        <div class="menu-row" onclick="goTo('favorites')">
+          <div class="d-flex align-items-center gap-3"><div class="menu-icon-box" style="background:rgba(200,82,42,.15);"><i class="bi bi-heart-fill" style="color:var(--cAccent);font-size:16px;"></i></div><span style="font-size:14px;">My Favorites</span></div>
+          <i class="bi bi-chevron-right" style="color:var(--cMuted);font-size:14px;"></i>
+        </div>
+        <div class="menu-row">
+          <div class="d-flex align-items-center gap-3"><div class="menu-icon-box" style="background:rgba(212,168,83,.15);"><i class="bi bi-credit-card-fill" style="color:var(--cGold);font-size:16px;"></i></div><span style="font-size:14px;">Payment Methods</span></div>
+          <i class="bi bi-chevron-right" style="color:var(--cMuted);font-size:14px;"></i>
+        </div>
+        <div class="menu-row">
+          <div class="d-flex align-items-center gap-3"><div class="menu-icon-box" style="background:rgba(109,200,109,.15);"><i class="bi bi-geo-alt-fill" style="color:#6DC86D;font-size:16px;"></i></div><span style="font-size:14px;">Delivery Address</span></div>
+          <i class="bi bi-chevron-right" style="color:var(--cMuted);font-size:14px;"></i>
+        </div>
+        <div class="menu-row" style="border-bottom:none;">
+          <div class="d-flex align-items-center gap-3"><div class="menu-icon-box" style="background:rgba(156,142,136,.15);"><i class="bi bi-bell-fill" style="color:var(--cMuted);font-size:16px;"></i></div><span style="font-size:14px;">Notifications</span></div>
+          <i class="bi bi-chevron-right" style="color:var(--cMuted);font-size:14px;"></i>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <button class="nav-item" onclick="goTo('home')"><i class="bi bi-house"></i><span>Home</span></button>
+      <button class="nav-item" onclick="goTo('menu')"><i class="bi bi-grid"></i><span>Menu</span></button>
+      <button class="nav-item" onclick="goTo('cart')" style="position:relative;"><i class="bi bi-bag"></i><div class="cart-badge" id="badge-profile" style="top:-2px;right:10px;">2</div><span>Cart</span></button>
+      <button class="nav-item" onclick="goTo('orders')"><i class="bi bi-receipt"></i><span>Orders</span></button>
+      <button class="nav-item active" onclick="goTo('profile')"><i class="bi bi-person-fill"></i><span>Profile</span></button>
+    </div>
+  </div>
+ 
+  <!-- ══════════════════════════════════
+       FAVORITES SCREEN
+  ══════════════════════════════════ -->
+  <div class="screen slide-right" id="screen-favorites">
+    <div class="status-bar"><span class="status-time">9:41</span></div>
+    <div class="top-bar">
+      <button class="back-btn" onclick="goBack()"><i class="bi bi-chevron-left"></i></button>
+      <span class="top-bar-title">My Favorites</span>
+      <div style="width:36px;"></div>
+    </div>
+    <div class="scroll-area pt-2" id="fav-list"></div>
+  </div>
+ 
+</div><!-- end phone-shell -->
+ 
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// ─── DATA ───────────────────────────────────────────────
+const coffees = [
+  {id:1,name:'Cappuccino',sub:'Espresso & foam',price:180,cat:'Hot',rating:'4.9',img:'https://images.unsplash.com/photo-1534778101976-62847782c213?w=400&q=80',desc:'A rich espresso topped with velvety steamed milk foam. Our baristas craft each cup with single-origin beans roasted in-house for a smooth, memorable experience.'},
+  {id:2,name:'Flat White',sub:'Double ristretto',price:195,cat:'Hot',rating:'4.8',img:'https://images.unsplash.com/photo-1577968897966-3d4325b36b61?w=400&q=80',desc:'Microfoam poured over a double ristretto shot. Silky, bold, and smooth — the flat white is the connoisseur\'s choice.'},
+  {id:3,name:'Iced Latte',sub:'Chilled perfection',price:175,cat:'Cold',rating:'4.7',img:'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?w=400&q=80',desc:'Cold-pressed espresso over ice, topped with creamy milk. Refreshing and bold, perfect for warm days.'},
+  {id:4,name:'Caramel Macchiato',sub:'Sweet vanilla & caramel',price:210,cat:'Hot',rating:'4.9',img:'https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=400&q=80',desc:'Vanilla-flavored milk topped with our signature espresso blend and a drizzle of rich caramel sauce.'},
+  {id:5,name:'Cold Brew',sub:'12hr slow drip',price:165,cat:'Cold',rating:'4.8',img:'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=400&q=80',desc:'Steeped for 12 hours in cold water for a smooth, bold, never bitter coffee experience.'},
+  {id:6,name:'Espresso',sub:'Pure & intense',price:120,cat:'Espresso',rating:'5.0',img:'https://images.unsplash.com/photo-1510591509098-f4fdc6d0ff04?w=400&q=80',desc:'Our signature double espresso shot. Intense, aromatic, and crafted to perfection. The soul of every coffee drink.'},
+  {id:7,name:'Mocha',sub:'Chocolate espresso',price:200,cat:'Hot',rating:'4.7',img:'https://images.unsplash.com/photo-1485808191679-5f86510bd9d4?w=400&q=80',desc:'Rich espresso blended with house-made chocolate sauce and steamed milk, topped with whipped cream.'},
+  {id:8,name:'Matcha Latte',sub:'Japanese ceremonial',price:215,cat:'Cold',rating:'4.6',img:'https://images.unsplash.com/photo-1536256263959-770b48d82b0a?w=400&q=80',desc:'Ceremonial-grade matcha whisked with oat milk. Earthy, creamy, and beautifully vibrant green.'},
+];
+ 
+let cart = [{...coffees[0],qty:1,size:'M'},{...coffees[2],qty:1,size:'L'}];
+let favorites = [coffees[0], coffees[3]];
+let navHistory = ['home'];
+let currentItem = null;
+let qty = 1;
+let isFav = false;
+ 
+// ─── RENDER FUNCTIONS ────────────────────────────────────
+function cardHTML(c, onclick) {
+  return `
+    <div class="coffee-card" onclick="${onclick}">
+      <img src="${c.img}" alt="${c.name}" loading="lazy">
+      <div class="p-2">
+        <div class="card-name">${c.name}</div>
+        <div class="card-sub">${c.sub}</div>
+        <div class="d-flex justify-content-between align-items-center mt-2">
+          <div class="card-price">₱${c.price}</div>
+          <button class="add-btn" onclick="event.stopPropagation();quickAdd(${c.id})">+</button>
+        </div>
+        <div class="rating-small mt-1">★ ${c.rating}</div>
+      </div>
+    </div>`;
+}
+ 
+function renderHome() {
+  const g = document.getElementById('home-grid');
+  g.innerHTML = coffees.slice(0,4).map(c => cardHTML(c, `openDetail(${c.id})`)).join('');
+  const tr = document.getElementById('home-top-rated');
+  tr.innerHTML = coffees.slice(4).map(c => `
+    <div style="flex-shrink:0;width:145px;background:var(--cCard);border-radius:14px;overflow:hidden;border:1px solid var(--cBorder);cursor:pointer;" onclick="openDetail(${c.id})">
+      <img src="${c.img}" alt="${c.name}" style="width:100%;height:100px;object-fit:cover;" loading="lazy">
+      <div class="p-2">
+        <div style="font-size:13px;font-weight:600;">${c.name}</div>
+        <div style="font-size:11px;color:var(--cMuted);">${c.sub}</div>
+        <div class="d-flex justify-content-between align-items-center mt-1">
+          <span style="font-size:13px;font-weight:700;color:var(--cGold);">₱${c.price}</span>
+          <span style="font-size:11px;color:var(--cGold);">★${c.rating}</span>
+        </div>
+      </div>
+    </div>`).join('');
+}
+ 
+function renderMenu(filter='All') {
+  const list = filter==='All' ? coffees : coffees.filter(c=>c.cat===filter);
+  document.getElementById('menu-grid').innerHTML = list.map(c => cardHTML(c, `openDetail(${c.id})`)).join('');
+}
+ 
+function renderCart() {
+  const el = document.getElementById('cart-list');
+  if(!cart.length){
+    el.innerHTML='<div class="text-center py-5" style="color:var(--cMuted);"><div style="font-size:40px;">☕</div><p class="mt-2">Your cart is empty</p></div>';
+    document.getElementById('cart-sub').textContent='₱0';
+    document.getElementById('cart-total').textContent='₱0';
+    return;
+  }
+  el.innerHTML = cart.map((it,i)=>`
+    <div class="cart-item">
+      <img class="cart-thumb" src="${it.img}" alt="${it.name}">
+      <div class="flex-grow-1">
+        <div class="d-flex justify-content-between"><span style="font-size:14px;font-weight:500;">${it.name}</span><span style="font-size:14px;font-weight:700;color:var(--cGold);">₱${it.price*it.qty}</span></div>
+        <div style="font-size:11px;color:var(--cMuted);">Size: ${it.size||'M'}</div>
+        <div class="d-flex align-items-center gap-2 mt-2">
+          <button style="width:24px;height:24px;border-radius:50%;border:1px solid var(--cBorder);background:var(--cSurf2);color:var(--cText);font-size:15px;display:flex;align-items:center;justify-content:center;cursor:pointer;" onclick="cartQty(${i},-1)">−</button>
+          <span style="font-size:13px;font-weight:500;">${it.qty}</span>
+          <button style="width:24px;height:24px;border-radius:50%;border:1px solid var(--cBorder);background:var(--cSurf2);color:var(--cText);font-size:15px;display:flex;align-items:center;justify-content:center;cursor:pointer;" onclick="cartQty(${i},1)">+</button>
+          <button style="background:none;border:none;color:var(--cMuted);font-size:12px;cursor:pointer;" onclick="cartRemove(${i})">Remove</button>
+        </div>
+      </div>
+    </div>`).join('');
+  const sub = cart.reduce((s,i)=>s+i.price*i.qty,0);
+  document.getElementById('cart-sub').textContent='₱'+sub;
+  document.getElementById('cart-total').textContent='₱'+sub;
+}
+ 
+function renderFavs() {
+  const el = document.getElementById('fav-list');
+  if(!favorites.length){ el.innerHTML='<div class="text-center py-5" style="color:var(--cMuted);"><p>No favorites yet. Heart a coffee!</p></div>'; return; }
+  el.innerHTML = favorites.map(c=>`
+    <div class="fav-card" onclick="openDetail(${c.id})">
+      <img class="fav-thumb" src="${c.img}" alt="${c.name}">
+      <div class="flex-grow-1">
+        <div style="font-size:14px;font-weight:600;">${c.name}</div>
+        <div style="font-size:11px;color:var(--cMuted);">${c.sub}</div>
+        <div style="font-size:11px;color:var(--cGold);margin-top:4px;">★ ${c.rating}</div>
+        <div class="d-flex justify-content-between align-items-center mt-2">
+          <span style="font-size:15px;font-weight:700;color:var(--cGold);">₱${c.price}</span>
+          <button class="add-btn" onclick="event.stopPropagation();quickAdd(${c.id})">+</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+ 
+// ─── NAVIGATION ──────────────────────────────────────────
+function goTo(id) {
+  const cur = navHistory[navHistory.length-1];
+  document.querySelectorAll('.screen').forEach(s=>{
+    const sid = s.id.replace('screen-','');
+    if(sid===id) s.className='screen active';
+    else if(sid===cur) s.className='screen slide-left';
+    else s.className='screen slide-right';
+  });
+  if(id!==cur) navHistory.push(id);
+  if(id==='cart') renderCart();
+  if(id==='favorites') renderFavs();
+  if(id==='menu') renderMenu();
+}
+ 
+function goBack() {
+  if(navHistory.length>1) navHistory.pop();
+  const prev = navHistory[navHistory.length-1];
+  document.querySelectorAll('.screen').forEach(s=>{
+    const sid = s.id.replace('screen-','');
+    s.className = sid===prev ? 'screen active' : 'screen slide-right';
+  });
+  if(prev==='cart') renderCart();
+  if(prev==='favorites') renderFavs();
+}
+ 
+// ─── DETAIL ──────────────────────────────────────────────
+function openDetail(id) {
+  currentItem = coffees.find(c=>c.id===id);
+  if(!currentItem) return;
+  document.getElementById('detail-img').src = currentItem.img;
+  document.getElementById('detail-name').textContent = currentItem.name;
+  document.getElementById('detail-price').textContent = '₱'+currentItem.price;
+  document.getElementById('detail-desc').textContent = currentItem.desc;
+  qty=1;
+  document.getElementById('qty-display').textContent='1';
+  document.getElementById('cta-price').textContent='₱'+currentItem.price;
+  document.querySelectorAll('#size-group .size-btn').forEach((b,i)=>b.classList.toggle('active',i===0));
+  isFav = favorites.some(f=>f.id===id);
+  const fi = document.getElementById('fav-icon');
+  fi.className = isFav ? 'bi bi-heart-fill' : 'bi bi-heart';
+  fi.style.color = isFav ? 'var(--cAccent)' : '#fff';
+  goTo('detail');
+}
+ 
+function selectSize(btn) {
+  document.querySelectorAll('#size-group .size-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+ 
+function changeQty(d) {
+  qty = Math.max(1, qty+d);
+  document.getElementById('qty-display').textContent = qty;
+  if(currentItem) document.getElementById('cta-price').textContent = '₱'+(currentItem.price*qty);
+}
+ 
+function addToCart() {
+  if(!currentItem) return;
+  const size = document.querySelector('#size-group .size-btn.active')?.textContent||'M';
+  const ex = cart.find(c=>c.id===currentItem.id&&c.size===size);
+  if(ex) ex.qty+=qty; else cart.push({...currentItem,qty,size});
+  updateBadges();
+  showToast('Added to cart! 🎉');
+}
+ 
+function quickAdd(id) {
+  const item = coffees.find(c=>c.id===id);
+  if(!item) return;
+  const ex = cart.find(c=>c.id===id);
+  if(ex) ex.qty++; else cart.push({...item,qty:1,size:'M'});
+  updateBadges();
+  showToast(item.name+' added!');
+}
+ 
+// ─── CART ────────────────────────────────────────────────
+function cartQty(i,d){cart[i].qty=Math.max(1,cart[i].qty+d);renderCart();updateBadges();}
+function cartRemove(i){cart.splice(i,1);renderCart();updateBadges();}
+ 
+// ─── FAVORITES ───────────────────────────────────────────
+function toggleFav() {
+  if(!currentItem) return;
+  isFav=!isFav;
+  const fi = document.getElementById('fav-icon');
+  fi.className = isFav ? 'bi bi-heart-fill' : 'bi bi-heart';
+  fi.style.color = isFav ? 'var(--cAccent)' : '#fff';
+  if(isFav){if(!favorites.some(f=>f.id===currentItem.id)) favorites.push(currentItem);showToast('Added to favorites ❤️');}
+  else{favorites=favorites.filter(f=>f.id!==currentItem.id);showToast('Removed from favorites');}
+}
+ 
+// ─── FILTER ──────────────────────────────────────────────
+function filterCat(btn){
+  btn.closest('.hscroll,.d-flex').querySelectorAll('.chip').forEach(c=>c.className='chip inactive');
+  btn.className='chip active';
+}
+ 
+function filterMenuCat(btn,cat){
+  btn.closest('.d-flex').querySelectorAll('.chip').forEach(c=>c.className='chip inactive');
+  btn.className='chip active';
+  renderMenu(cat);
+}
+ 
+// ─── UTILS ───────────────────────────────────────────────
+function updateBadges(){
+  const n=cart.reduce((s,i)=>s+i.qty,0);
+  ['badge-home','badge-home2','badge-menu','badge-orders','badge-profile'].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.textContent=n;
+  });
+}
+ 
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2000);
+}
+ 
+// ─── INIT ────────────────────────────────────────────────
+renderHome();
+updateBadges();
+</script>
+</body>
+</html>
